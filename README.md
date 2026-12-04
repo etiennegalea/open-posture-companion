@@ -89,18 +89,39 @@ Product-level principles:
 
 Because the app uses native BLE, it **cannot run in Expo Go** — you need a custom dev client on a physical device (BLE also rules out simulators for anything real).
 
+Keep the dependencies on Expo SDK 55. Use Node 22 (at least 22.13); with [nvm](https://github.com/nvm-sh/nvm), the checked-in `.nvmrc` selects it:
+
 ```bash
-npm install
-
-# Build and install the dev client (requires Xcode on macOS / Android SDK)
-npx expo run:ios      # or: npx expo run:android
-# — or use EAS Build (eas.json is configured)
-
-# Day-to-day development: just the bundler
-npx expo start
+nvm install
+nvm use
+npm ci
 ```
 
-Once the dev client is installed, JS iteration only needs `expo start` — the phone connects to Metro over LAN, so daily development works fine from a machine that can't build iOS (ADR-003).
+`npm ci` applies the checked-in React Native Gradle resolver fix for Gradle 9 automatically. No manual edits to `node_modules` are needed.
+
+### Android
+
+Install JDK 17 and Android Studio. In Android Studio's SDK Manager, install Android SDK Platform 36, Build-Tools 36.0.0, Platform-Tools, and NDK (Side by side) 27.1.12297006. Enable USB debugging on an Android 12+ phone, connect it, and accept its debugging prompt.
+
+On macOS, point the terminal at JDK 17 and the Android SDK (adjust the SDK path if you chose a different location):
+
+```bash
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+adb devices
+npm run android -- --device
+```
+
+If an existing `android/` directory was generated with mismatched SDK versions, regenerate it with `npx expo prebuild --platform android --clean` before building. Native directories are generated from `app.json`; keep configuration changes there.
+
+The development build needs Metro. After the first installation, run `npm start` for JavaScript changes; the phone connects to Metro over LAN. For USB-only development, run `adb reverse tcp:8081 tcp:8081` and `npm start -- --localhost`.
+
+To build and install a self-contained APK for local testing, use `npx expo run:android --variant release --device`. The APK is written to `android/app/build/outputs/apk/release/app-release.apk` and runs without Metro. The generated local release configuration uses the debug signing key; use the production EAS profile and your own signing credentials for distribution. A debug APK from `assembleDebug` still needs Metro.
+
+### iOS
+
+On macOS with Xcode installed, run `npx expo run:ios --device`. Once the dev client is installed, JavaScript iteration only needs `npm start`, including from Linux (ADR-003). EAS Build profiles are also configured in `eas.json`.
 
 **No hardware? Use demo mode.** In the app: About → tap the version line five times → scan → connect to the simulated device. The whole BLE pipeline runs against a scripted transport, so every screen has realistic data to develop against.
 

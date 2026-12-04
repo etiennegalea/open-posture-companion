@@ -42,6 +42,10 @@ app-example
 /ios
 /android
 
+# project-local Android SDK
+/.android-sdk/
+/.android-toolchain/
+
 # editor swap files
 *.swp
 
